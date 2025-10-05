@@ -1,0 +1,10 @@
+Flask
+Flask-SQLAlchemy
+Flask-Bcrypt
+Flask-Login
+Flask-SocketIO
+eventlet
+gunicorn
+PyMySQL
+psycopg2-binary
+python-dotenv

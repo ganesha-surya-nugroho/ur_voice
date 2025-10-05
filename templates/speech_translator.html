@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    /* Mengikuti gaya dari sketsa UI Group 25.png */
+    body {
+        background-color: #007AFF;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+    }
+    main.container {
+        max-width: 100%;
+        padding: 0;
+    }
+    .app-container {
+        margin: 0 auto;
+        width: 100%;
+        max-width: 400px;
+        height: 100vh;
+        max-height: 800px;
+        background: #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        overflow: hidden;
+    }
+    .video-area {
+        position: relative;
+        flex-grow: 1;
+        background-color: #e0e0e0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    #video-player {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    #word-overlay {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: rgba(0, 0, 0, 0.6);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 1.5em;
+        font-weight: bold;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .bottom-sheet {
+        background: white;
+        padding: 20px;
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+        text-align: center;
+        flex-shrink: 0;
+    }
+    .bottom-sheet h2 {
+        margin: 0 0 10px 0;
+        font-size: 1.5em;
+        text-align: left;
+    }
+    #transcript {
+        text-align: left;
+        font-size: 1.2em;
+        min-height: 80px;
+        color: #333;
+    }
+    #recordBtn {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: none;
+        background-color: #007AFF;
+        color: white;
+        font-size: 2em;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 15px auto 0;
+        transition: background-color 0.3s, transform 0.1s;
+    }
+    #recordBtn:active {
+        transform: scale(0.9);
+    }
+    #recordBtn.recording {
+        background-color: #dc3545; /* Merah saat merekam */
+    }
+    .pause-icon::after {
+        content: "❚❚"; /* Karakter pause */
+        font-size: 0.6em;
+    }
+    .mic-icon::after {
+        content: url('assets/css/mic.svg'); /* Ikon mikrofon */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    <div class="video-area">
+        <video id="video-player"></video>
+        <div id="word-overlay"></div>
+    </div>
+    <div class="bottom-sheet">
+        <h2>Transcript 📜</h2>
+        <p id="transcript"></p>
+        <button id="recordBtn" class="mic-icon"></button>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const recordBtn = document.getElementById('recordBtn');
+    const transcriptEl = document.getElementById('transcript');
+    const videoPlayer = document.getElementById('video-player');
+    const wordOverlay = document.getElementById('word-overlay');
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Maaf, browser Anda tidak mendukung Speech-to-Text. Coba gunakan Google Chrome.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true; // Terus menerus mendengarkan
+    recognition.lang = 'id-ID';
+    recognition.interimResults = true; // Dapatkan hasil sementara
+
+    let isRecording = false;
+    let finalTranscript = '';
+    let videoQueue = []; // Antrean video yang akan diputar
+    let isPlaying = false; // Penanda apakah video player sedang sibuk
+
+    recordBtn.addEventListener('click', () => {
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            finalTranscript = '';
+            transcriptEl.textContent = '';
+            recognition.start();
+        }
+    });
+
+    recognition.onstart = () => {
+        isRecording = true;
+        recordBtn.classList.remove('mic-icon');
+        recordBtn.classList.add('pause-icon', 'recording');
+    };
+
+    recognition.onend = () => {
+        isRecording = false;
+        recordBtn.classList.remove('pause-icon', 'recording');
+        recordBtn.classList.add('mic-icon');
+    };
+
+    recognition.onresult = (event) => {
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+                const newWords = event.results[i][0].transcript.trim();
+                finalTranscript += newWords + ' ';
+                // Kirim kata-kata baru ke server untuk diterjemahkan
+                translateTextToVideos(newWords);
+            } else {
+                interimTranscript += event.results[i][0].transcript;
+            }
+        }
+        transcriptEl.innerHTML = `${finalTranscript}<span style="color: #999;">${interimTranscript}</span>`;
+    };
+
+    async function translateTextToVideos(text) {
+        if (!text) return;
+        try {
+            const response = await fetch("{{ url_for('translate_stt_3d_endpoint') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text }),
+            });
+            const data = await response.json();
+            
+            if (data.playlist && data.playlist.length > 0) {
+                // Tambahkan video baru ke dalam antrean
+                videoQueue.push(...data.playlist);
+                // Jika video player tidak sedang sibuk, mulai putar antrean
+                if (!isPlaying) {
+                    playNextVideoInQueue();
+                }
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+    
+    function playNextVideoInQueue() {
+        if (videoQueue.length > 0) {
+            isPlaying = true;
+            const videoUrl = videoQueue.shift(); // Ambil video pertama dari antrean
+            
+            // Ekstrak nama kata/huruf dari URL untuk ditampilkan
+            const parts = videoUrl.split('/');
+            const filename = parts[parts.length - 1];
+            const word = filename.split('.')[0].replace("_", " ");
+            
+            // Tampilkan kata di overlay
+            wordOverlay.textContent = word;
+            wordOverlay.style.opacity = 1;
+
+            videoPlayer.src = videoUrl;
+            videoPlayer.play();
+        } else {
+            isPlaying = false; // Antrean kosong, player bebas
+        }
+    }
+
+    videoPlayer.addEventListener('ended', () => {
+        wordOverlay.style.opacity = 0; // Sembunyikan kata
+        // Putar video berikutnya di antrean
+        playNextVideoInQueue();
+    });
+
+    videoPlayer.oncanplay = () => {
+        // Hanya untuk memastikan video tidak hitam saat idle
+        videoPlayer.style.backgroundColor = '#000';
+    };
+});
+</script>
+{% endblock %}

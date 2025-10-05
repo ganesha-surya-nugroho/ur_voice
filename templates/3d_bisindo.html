@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block head %}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* Menggunakan gaya dasar yang mirip dengan halaman translator sebelumnya */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        body {
+            background-color: #3FBBF5; /* Warna biru dari UI */
+        }
+        
+        main.container {
+            max-width: 100%;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 450px;
+            max-height: 950px;
+            background: #F0F2F5; /* Warna background abu-abu dari UI */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .app-header {
+            background-color: #3FBBF5;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .app-header .back-arrow {
+            font-size: 24px;
+            font-weight: bold;
+            text-decoration: none;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .app-header h1 {
+            font-size: 18px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        /* Area Konten Utama */
+        .main-content {
+            position: relative;
+            flex-grow: 1;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #start-view {
+            text-align: center;
+            color: #606770;
+        }
+        
+        #start-view img {
+            max-width: 180px;
+            margin-bottom: 20px;
+        }
+
+        #start-view p {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        #video-view {
+            width: 100%;
+            height: 100%;
+            display: none; /* Sembunyikan di awal */
+        }
+        
+        #animation-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Bottom Sheet */
+        .bottom-sheet {
+            background: white;
+            padding: 10px 25px 25px 25px;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .handle-bar {
+            width: 40px;
+            height: 5px;
+            background-color: #D9D9D9;
+            border-radius: 3px;
+            margin: 0 auto 15px;
+        }
+        
+        .translation-result p {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+            margin: 0 0 5px 0;
+        }
+
+        #transcript-text {
+            font-size: 22px;
+            font-weight: bold;
+            min-height: 30px;
+            color: #1C1C1E;
+            margin: 0;
+            margin-bottom: 20px;
+        }
+
+        #mic-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: #3FBBF5;
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #mic-btn.recording {
+            background-color: #FF5C5C; /* Merah saat merekam */
+        }
+
+        #mic-btn:hover {
+            filter: brightness(0.9);
+        }
+
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    <header class="app-header">
+        <a href="{{ url_for('dashboard') }}" class="back-arrow">&larr;</a>
+        <h1>Text to Sign 3D</h1>
+    </header>
+
+    <div class="main-content">
+        <div id="start-view">
+            <img src="{{ url_for('static', filename='images/tts-illustration.png') }}" alt="Ilustrasi Bahasa Isyarat">
+            <p>Tekan & Tahan Tombol Mikrofon<br>Untuk Merekam Suara</p>
+        </div>
+        <div id="video-view">
+            <video id="animation-video" playsinline muted></video>
+        </div>
+    </div>
+
+    <div class="bottom-sheet">
+        <div class="handle-bar"></div>
+        <div class="translation-result">
+            <p>Hasil Terjemahan</p>
+            <h2 id="transcript-text">—</h2>
+        </div>
+        <button id="mic-btn">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="white"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2h2v2a5 5 0 0 0 10 0v-2h2z" fill="white"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const startView = document.getElementById('start-view');
+        const videoView = document.getElementById('video-view');
+        const videoPlayer = document.getElementById('animation-video');
+        const transcriptText = document.getElementById('transcript-text');
+        const micBtn = document.getElementById('mic-btn');
+
+        const KATA_DASAR = ["Halo", "Saya"];
+        let playlist = [];
+        let currentVideoIndex = 0;
+        
+        // Cek dukungan browser untuk Web Speech API
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert("Maaf, browser Anda tidak mendukung fitur Speech-to-Text.");
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'id-ID'; // Set bahasa ke Indonesia
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        // --- Logika Utama ---
+        
+        // 1. Logika Perekaman Suara
+        micBtn.addEventListener('mousedown', () => {
+            micBtn.classList.add('recording');
+            transcriptText.textContent = "Mendengarkan...";
+            recognition.start();
+        });
+
+        micBtn.addEventListener('mouseup', () => {
+            micBtn.classList.remove('recording');
+            recognition.stop();
+        });
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            transcriptText.textContent = transcript;
+            generatePlaylist(transcript);
+            playPlaylist();
+        };
+        
+        recognition.onerror = (event) => {
+            transcriptText.textContent = "Error: " + event.error;
+            micBtn.classList.remove('recording');
+        };
+
+        // 2. Logika Membuat Playlist Video
+        function generatePlaylist(text) {
+            playlist = [];
+            const words = text.toLowerCase().split(' ');
+
+            words.forEach(word => {
+                if (KATA_DASAR.includes(word)) {
+                    // Jika kata dasar, tambahkan video kata
+                    playlist.push(`{{ url_for('static', filename='videos/words/') }}${word}.mp4`);
+                } else {
+                    // Jika bukan, pecah menjadi huruf (finger spelling)
+                    for (const char of word) {
+                        if (char >= 'a' && char <= 'z') {
+                            playlist.push(`{{ url_for('static', filename='videos/alphabet/') }}${char}.mp4`);
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 3. Logika Memainkan Playlist
+        function playPlaylist() {
+            if (playlist.length === 0) return;
+
+            // Ganti tampilan ke pemutar video
+            startView.style.display = 'none';
+            videoView.style.display = 'block';
+            
+            currentVideoIndex = 0;
+            playNextVideo();
+        }
+
+        function playNextVideo() {
+            if (currentVideoIndex < playlist.length) {
+                videoPlayer.src = playlist[currentVideoIndex];
+                videoPlayer.play();
+                currentVideoIndex++;
+            } else {
+                // Kembali ke tampilan awal setelah selesai
+                setTimeout(() => {
+                    videoView.style.display = 'none';
+                    startView.style.display = 'block';
+                    transcriptText.textContent = "—";
+                }, 1000);
+            }
+        }
+        
+        videoPlayer.addEventListener('ended', playNextVideo);
+
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    /* Styling khusus untuk halaman profil agar lebih menarik di mobile */
+    body {
+        background-color: #3FBBF5; /* Warna latar belakang yang lembut */
+    }
+    .profile-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-top: 30px;
+    }
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border: 4px solid white;
+        margin-top: -60px; /* Efek avatar 'melayang' di atas card */
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .profile-card .card-body {
+        padding-top: 1.5rem;
+    }
+    .list-group-item {
+        border-left: none;
+        border-right: none;
+    }
+    .list-group-item:first-child {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+    .list-group-item:last-child {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+    .list-group-item-action:hover {
+        background-color: #f8f9fa;
+    }
+    .list-group-item .icon {
+        color: #0d6efd; /* Warna ikon biru primer */
+    }
+
+    nav {
+    max-width: 480px;
+    height: 80px;
+    width: 100%;
+}
+
+.navbar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: white;
+      padding: 20px 0;
+      box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+      position: fixed;
+      bottom: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      color: #2AA9ED;
+      text-decoration: none;
+      font-size: 26px;
+      transition: all 0.3s;
+    }
+
+    .nav-item.active {
+      background-color: #2AA9ED;
+      width: 50px;
+      height: 50px;
+      color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card profile-card">
+            <div class="card-body text-center">
+                <!-- Avatar Pengguna -->
+                <!-- Menggunakan placeholder dengan inisial nama pengguna -->
+                <img src="https://placehold.co/150x150/0D6EFD/white?text={{ current_user.username[0]|upper }}" 
+                     alt="Avatar" class="rounded-circle profile-avatar">
+
+                <!-- Nama Pengguna -->
+                <h3 class="card-title mt-3">{{ current_user.username }}</h3>
+                <p class="text-muted">User Profile</p>
+
+                <!-- Menu Aksi -->
+                <div class="list-group list-group-flush text-start mt-4">
+                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="icon me-3">&#9998;</span> <!-- Ikon pensil sederhana -->
+                            Ubah Profil
+                        </div>
+                        <span class="text-muted">&rsaquo;</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="icon me-3">&#128274;</span> <!-- Ikon gembok -->
+                            Ganti Password
+                        </div>
+                        <span class="text-muted">&rsaquo;</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="icon me-3">&#128276;</span> <!-- Ikon lonceng -->
+                            Notifikasi
+                        </div>
+                        <span class="text-muted">&rsaquo;</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center text-danger">
+                        <div>
+                            <span class="me-3">&#128465;</span> <!-- Ikon tong sampah -->
+                            Hapus Akun
+                        </div>
+                        <span class="text-muted">&rsaquo;</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav class="navbar">
+                <a href="/translator" class="nav-item"><i class="ri-translate-ai-2"></i></a>
+                <a href="/dashboard" class="nav-item"><i class="ri-home-5-fill"></i></a>
+                <a href="/profile" class="nav-item active"><i class="ri-user-fill"></i></a>
+            </nav>
+        
+            <script>
+                // Script Anda tidak perlu diubah karena tidak memuat file eksternal dari folder static
+                const navItems = document.querySelectorAll(".nav-item");
+                navItems.forEach(item => {
+                    item.addEventListener("click", function() {
+                        navItems.forEach(i => i.classList.remove("active"));
+                        this.classList.add("active");
+                    });
+                });
+            </script>
+{% endblock content %}
+```
+
+---
+### ## Langkah 3: Tambahkan Link di Navbar (`base.html`)
+
+Agar pengguna bisa mengakses halaman profilnya, tambahkan link di `templates/base.html`. Ini adalah cara terbaik untuk melakukannya:

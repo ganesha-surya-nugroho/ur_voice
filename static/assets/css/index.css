@@ -1,0 +1,134 @@
+* {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    margin: auto;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+.container {
+    max-width: 480px;
+    height: 100vh;
+    position: fixed;
+    z-index: 2;
+    width: 100%;
+}
+
+header {
+    background-color: #3FBBF5;
+    width: 100%;
+    height: 140px;
+    border-radius: 0 0 200px 0;
+}
+
+header h2 {
+    color: #fff;
+    padding-top: 25px;
+    padding-left: 13px;
+}
+
+.head-feature {
+    display: flex;
+    padding: 10px;
+    align-items: center;
+    gap: 5px;
+}
+
+.main-feature {
+    display: flex;
+    gap: 25px;
+    padding: 10px;
+}
+
+.feature {
+    width: 80px;
+    height: 120px;
+    text-decoration: none;
+}
+
+.box-icon-feature {
+    background-color: #3FBBF5;
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+}
+
+.feature p {
+    font-size: 13.5px;
+    text-align: center;
+
+}
+
+.banner {
+    width: 420px;
+    height: 130px;
+    background-color: #B9E5FA;
+    border-radius: 20px;
+    border: 3px solid #3FBBF5;
+    display: flex;
+}
+
+.cta {
+    display: flex;
+    flex-direction: column;
+    width: 45%;
+    padding: 25px 0 35px 25px;
+    gap: 4px;
+}
+
+.cta h3 {
+    color: #2AA9ED;
+}
+
+.cta button {
+    background-color: #2AA9ED;
+    color: #fff;
+    padding: 5px 0px 5px 0px;
+    width: 50%;
+    border-radius: 5px;
+    border: none;
+    font-weight: 600;
+}
+
+.banner img {
+    margin-left: 50px;
+    margin-top: 12.5px;
+}
+
+nav {
+    width: 480px;
+    height: 40px;
+}
+
+.navbar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: white;
+      padding: 20px 0;
+      box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+      position: fixed;
+      bottom: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      color: #2AA9ED;
+      text-decoration: none;
+      font-size: 26px;
+      transition: all 0.3s;
+    }
+
+    .nav-item.active {
+      background-color: #2AA9ED;
+      width: 50px;
+      height: 50px;
+      color: white;
+    }

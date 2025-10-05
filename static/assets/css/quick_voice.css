@@ -1,0 +1,147 @@
+/* Variabel Warna & Reset Dasar */
+:root {
+    --primary-color: #3FBBF5;
+    --primary-light: #e0f6ff;
+    --danger-color: #FF393C;
+    --text-color: #333;
+    --bg-color: #f4f7f6;
+    --white: #ffffff;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Noto Sans', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+}
+
+/* Kontainer Utama */
+.container {
+    width: 100%;
+    max-width: 500px; /* Batas lebar maks untuk desktop */
+    height: 100vh;
+    background-color: var(--white);
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+}
+
+/* Header */
+header {
+    background-color: var(--primary-color);
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 0 15px;
+    height: 70px;
+    flex-shrink: 0; /* Mencegah header menyusut */
+}
+
+
+header .header-btn {
+    background: none;
+    border: none;
+    color: var(--white);
+    font-size: 1.5rem;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+header h2 {
+    font-weight: 600;
+}
+
+/* Konten Utama (Daftar Kartu) */
+main {
+    flex-grow: 1; /* Mengisi sisa ruang */
+    padding: 20px;
+    overflow-y: auto; /* Aktifkan scroll jika kartu banyak */
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Desain Kartu */
+.card {
+    background-color: var(--white);
+    border-radius: 16px;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: auto 1fr auto; /* Kolom: play, teks, hapus */
+    align-items: center;
+    gap: 15px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.card h3 {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.card-button {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 1.5rem;
+}
+
+.card-play {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+}
+.card-play:hover {
+    background-color: #cceeff;
+}
+
+.card-delete {
+    background-color: #ffebee;
+    color: var(--danger-color);
+}
+.card-delete:hover {
+    background-color: #ffcdd2;
+}
+
+/* Tombol Tambah (Floating Action Button) */
+.fab {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    background-color: var(--primary-color);
+    color: var(--white);
+    border: none;
+    border-radius: 50%;
+    font-size: 2rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.fab:hover {
+    transform: scale(1.1);
+}

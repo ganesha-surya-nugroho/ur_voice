@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block head %}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.19.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.min.js" crossorigin="anonymous"></script>
+    <style>
+        /* CSS Reset and Base Styles */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden; /* Mencegah scroll pada body */
+        }
+
+        /* Main app styling based on UI sketch */
+        body {
+            background-color: #34B7F1; /* Warna biru cerah di background */
+        }
+        
+        main.container {
+            max-width: 100%;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 450px; /* Batas lebar untuk tampilan desktop */
+            max-height: 950px; /* Batas tinggi untuk tampilan desktop */
+            background: #E9E9EF; /* Warna abu-abu muda untuk area video */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-radius: 20px; /* Diberikan border-radius untuk tampilan desktop */
+            overflow: hidden;
+        }
+        
+        /* Header Section */
+        .app-header {
+            background-color: #34B7F1;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0; /* Mencegah header menyusut */
+        }
+
+        .app-header .back-arrow {
+            font-size: 24px;
+            font-weight: bold;
+            text-decoration: none;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .app-header h1 {
+            font-size: 18px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        /* Video Feed Section */
+        .video-container {
+            position: relative;
+            flex-grow: 1; /* Membuat video mengisi sisa ruang */
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Cermin */
+        }
+        
+        /* Bottom Sheet Section */
+        .bottom-sheet {
+            background: white;
+            padding: 10px 25px 25px 25px;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            flex-shrink: 0; /* Mencegah bottom sheet menyusut */
+        }
+
+        .handle-bar {
+            width: 40px;
+            height: 5px;
+            background-color: #D9D9D9;
+            border-radius: 3px;
+            margin: 0 auto 15px;
+        }
+        
+        .status-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .status-line span {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-container {
+            text-align: left;
+        }
+        
+        .result-text {
+            font-size: 28px;
+            font-weight: bold;
+            min-height: 40px; /* Ruang untuk teks agar tidak melompat */
+            color: #1C1C1E;
+            margin: 0;
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .confidence-text {
+            font-size: 12px;
+            color: #888;
+            min-height: 16px;
+        }
+
+        /* Tombol Kontrol Baru */
+        .controls {
+            padding: 15px 0 5px 0;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid #ccc;
+        }
+        
+        .controls button#start-btn {
+            background-color: #34B7F1;
+            color: white;
+            border-color: #34B7F1;
+        }
+        .controls button#clear-btn {
+            background-color: #e4e6eb;
+            color: #1c1e21;
+        }
+
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    <header class="app-header">
+        <a href="{{ url_for('dashboard') }}" class="back-arrow">&larr;</a>
+        <h1>Bisindo Translator</h1>
+    </header>
+
+    <div class="video-container">
+        <video id="video" playsinline autoplay muted></video>
+    </div>
+
+    <canvas id="hidden-canvas" style="display: none;"></canvas>
+
+    <div class="bottom-sheet">
+        <div class="handle-bar"></div>
+        <div class="status-line">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4.22018 19.7798C-0.30678 15.2528 -0.30678 7.95427 4.22018 3.4273C8.74715 -1.10093 16.0526 -1.10093 20.5796 3.4273C25.1065 7.95427 25.1065 15.2528 20.5796 19.7798C16.0526 24.3067 8.74715 24.3067 4.22018 19.7798Z" stroke="#4F4F4F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M17.4043 14.8824H8.4043V9.88238" stroke="#4F4F4F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M18.4043 8.88238L8.4043 15.8824" stroke="#4F4F4F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="status-span">Menunggu kamera...</span>
+        </div>
+        <div class="result-container">
+            <p id="result-text" class="result-text">-</p>
+            <p id="confidence-text" class="confidence-text">Confidence: 0.00%</p>
+        </div>
+        
+        <div class="controls">
+            <button id="start-btn">Mulai Kamera</button>
+            <button id="clear-btn">Bersihkan</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // --- Referensi Elemen HTML ---
+        const videoElement = document.getElementById('video');
+        const startBtn = document.getElementById('start-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const resultText = document.getElementById('result-text');
+        const confidenceText = document.getElementById('confidence-text');
+        const statusSpan = document.getElementById('status-span');
+        const hiddenCanvas = document.getElementById('hidden-canvas');
+        const ctx = hiddenCanvas.getContext('2d');
+        
+        // --- Variabel Global ---
+        let tfModel = null;
+        let handsDetector = null;
+        let stream = null;
+        let isPredicting = false;
+
+        let currentSentence = "";
+        let lastPrediction = { char: null, timestamp: 0 };
+        const PREDICTION_DEBOUNCE = 1500;
+        const CONFIDENCE_THRESHOLD = 0.85;
+        const IMG_SIZE = 224;
+        const MARGIN = 20;
+        const CLASS_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Halo', 'I', 'K', 'L', 'M', 'N', 'O', 'P', 'Perkenalkan', 'Q', 'S', 'Saya', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
+
+        // --- Fungsi Utama ---
+        async function initializeModelsAndCamera() {
+            statusSpan.textContent = "Memuat model AI...";
+            startBtn.disabled = true;
+            
+            try {
+                const hands = new Hands({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                });
+                hands.setOptions({
+                    maxNumHands: 2,
+                    modelComplexity: 1,
+                    minDetectionConfidence: 0.7,
+                    minTrackingConfidence: 0.7
+                });
+                hands.onResults(onHandsResults); // Daftarkan callback di sini
+                
+                // Muat kedua model secara bersamaan
+                const [model, _] = await Promise.all([
+                    tf.loadGraphModel('/static/tfjs_model/model.json'),
+                    hands.initialize() // Inisialisasi model hands
+                ]);
+                
+                tfModel = model;
+                handsDetector = hands;
+
+                statusSpan.textContent = "Mengakses kamera...";
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" } });
+                videoElement.srcObject = stream;
+                
+                videoElement.onloadedmetadata = () => {
+                    isPredicting = true;
+                    statusSpan.textContent = "Translating...";
+                    startBtn.textContent = "Hentikan Kamera";
+                    startBtn.disabled = false;
+                    predictLoop();
+                };
+            } catch (error) {
+                console.error("Gagal memulai:", error);
+                statusSpan.textContent = "Gagal. Periksa izin kamera.";
+                startBtn.disabled = false;
+            }
+        }
+
+        function stopCamera() {
+            isPredicting = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            videoElement.srcObject = null;
+            startBtn.textContent = "Mulai Kamera";
+            startBtn.disabled = false;
+            statusSpan.textContent = "Kamera dihentikan.";
+            resultText.textContent = "-";
+            confidenceText.textContent = "Confidence: 0.00%";
+        }
+
+        async function predictLoop() {
+            if (!isPredicting || !handsDetector) return;
+            
+            // Kirim frame video ke MediaPipe untuk deteksi
+            await handsDetector.send({ image: videoElement });
+            
+            // Panggil kembali fungsi ini untuk frame berikutnya
+            requestAnimationFrame(predictLoop);
+        }
+
+        async function onHandsResults(results) {
+            if (!isPredicting || !tfModel || !results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+                return;
+            }
+
+            const videoWidth = videoElement.videoWidth;
+            const videoHeight = videoElement.videoHeight;
+            let x_min = videoWidth, y_min = videoHeight, x_max = 0, y_max = 0;
+
+            for (const landmarks of results.multiHandLandmarks) {
+                for (const landmark of landmarks) {
+                    const x = landmark.x * videoWidth;
+                    const y = landmark.y * videoHeight;
+                    x_min = Math.min(x_min, x);
+                    y_min = Math.min(y_min, y);
+                    x_max = Math.max(x_max, x);
+                    y_max = Math.max(y_max, y);
+                }
+            }
+
+            const x1 = Math.max(0, x_min - MARGIN);
+            const y1 = Math.max(0, y_min - MARGIN);
+            const cropWidth = Math.min(videoWidth, x_max + MARGIN) - x1;
+            const cropHeight = Math.min(videoHeight, y_max + MARGIN) - y1;
+            
+            if (cropWidth > 0 && cropHeight > 0) {
+                hiddenCanvas.width = cropWidth;
+                hiddenCanvas.height = cropHeight;
+                
+                ctx.save();
+                ctx.scale(-1, 1);
+                ctx.drawImage(videoElement, x1, y1, cropWidth, cropHeight, -cropWidth, 0, cropWidth, cropHeight);
+                ctx.restore();
+
+                const tensor = tf.browser.fromPixels(hiddenCanvas)
+                    .resizeNearestNeighbor([IMG_SIZE, IMG_SIZE])
+                    .toFloat()
+                    .div(tf.scalar(255.0))
+                    .expandDims();
+                
+                const prediction = await tfModel.predict(tensor).data();
+                tensor.dispose();
+
+                const maxProb = Math.max(...prediction);
+                if (maxProb > CONFIDENCE_THRESHOLD) {
+                    const predictedIndex = prediction.indexOf(maxProb);
+                    const predictedClass = CLASS_NAMES[predictedIndex];
+                    const confidence = (maxProb * 100).toFixed(2);
+                    updateSentence(predictedClass, confidence);
+                }
+            }
+        }
+
+        function updateSentence(char, confidence) {
+            const now = Date.now();
+            if (char !== lastPrediction.char || now - lastPrediction.timestamp > PREDICTION_DEBOUNCE) {
+                if (char.length > 1) {
+                    currentSentence += (currentSentence.length > 0 ? " " : "") + char.toUpperCase() + " ";
+                } else {
+                    currentSentence += char;
+                }
+                resultText.textContent = currentSentence;
+                lastPrediction = { char, timestamp: now };
+            }
+            confidenceText.textContent = `Confidence: ${confidence}%`;
+        }
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', () => {
+            if (isPredicting) {
+                stopCamera();
+            } else {
+                initializeModelsAndCamera();
+            }
+        });
+        
+        clearBtn.addEventListener('click', () => {
+            currentSentence = "";
+            resultText.textContent = "-";
+            lastPrediction.char = null;
+        });
+    });
+</script>
+{% endblock content %}

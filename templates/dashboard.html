@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - urVoice</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/index.css') }}">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.css" integrity="sha512-kJlvECunwXftkPwyvHbclArO8wszgBGisiLeuDFwNM8ws+wKIw0sv1os3ClWZOcrEB2eRXULYUsm8OVRGJKwGA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h2> Selamat Datang,<br>User</h2>
+        </header>
+
+        <main>
+            <div class="head-feature">
+                <img src="{{ url_for('static', filename='assets/img/assets-1.png') }}" alt="" width="35" height="35">
+                <h2>Fitur Utama</h2>
+            </div>
+
+            <div class="main-feature">
+                <a href="/translator" class="feature">
+                    <div class="box-icon-feature">
+                        <img src="{{ url_for('static', filename='assets/img/feature_icon_1.svg') }}" alt="">
+                    </div>
+                    <p>Bisindo Sign Translate</p>
+                </a>
+
+                <a href="/3d_translator" class="feature">
+                    <div class="box-icon-feature">
+                        <img src="{{ url_for('static', filename='assets/img/feature_icon_2.svg') }}" alt="">
+                    </div>
+                    <p>TTS<br>Bisindo 3D</p>
+                </a>
+
+                <a href="/meet_lobby" class="feature">
+                    <div class="box-icon-feature">
+                        <img src="{{ url_for('static', filename='assets/img/feature_icon_3.svg') }}" alt="">
+                    </div>
+                    <p>Bisindo<br>Meet</p>
+                </a>
+
+                <a href="/quick_voice" class="feature">
+                    <div class="box-icon-feature">
+                        <img src="{{ url_for('static', filename='assets/img/feature_icon_4.svg') }}" alt="">
+                    </div>
+                    <p>Quick Voice</p>
+                </a>
+            </div>
+
+            <div class="banner">
+                <div class="cta">
+                    <h3>Open to Translate your Sign Language</h3>
+                    <button>Try Now</button>
+                </div>
+                <img src="{{ url_for('static', filename='assets/img/img_cta.svg') }}" alt="" width="80">
+            </div>
+
+            <nav class="navbar">
+                <a href="/translator" class="nav-item"><i class="ri-translate-ai-2"></i></a>
+                <a href="/dashboard" class="nav-item active"><i class="ri-home-5-fill"></i></a>
+                <a href="/profile" class="nav-item"><i class="ri-user-fill"></i></a>
+            </nav>
+        
+            <script>
+                // Script Anda tidak perlu diubah karena tidak memuat file eksternal dari folder static
+                const navItems = document.querySelectorAll(".nav-item");
+                navItems.forEach(item => {
+                    item.addEventListener("click", function() {
+                        navItems.forEach(i => i.classList.remove("active"));
+                        this.classList.add("active");
+                    });
+                });
+            </script>
+        </main>
+    </div>
